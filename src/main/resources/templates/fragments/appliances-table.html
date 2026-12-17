@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="table" id="appliances-table-container">
+    <div th:if="${#lists.isEmpty(appliances)}"
+         class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+        <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+            <i data-lucide="package-open" class="h-7 w-7"></i>
+        </div>
+        <h3 class="mt-4 font-display text-lg font-semibold text-slate-900">No appliances match your view</h3>
+        <p class="mt-1.5 max-w-md text-sm text-slate-500">
+            Upload a receipt or paste invoice text using Gemini AI to track your warranties and preventive maintenance schedules.
+        </p>
+        <button type="button"
+                onclick="toggleAddPanel(true)"
+                class="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
+            <i data-lucide="plus" class="h-4 w-4"></i>
+            <span>Add Your First Asset</span>
+        </button>
+    </div>
+
+    <div th:unless="${#lists.isEmpty(appliances)}"
+         class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200/80 text-left">
+                <thead class="bg-slate-50/80">
+                <tr>
+                    <th scope="col" class="px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Asset</th>
+                    <th scope="col" class="px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Category</th>
+                    <th scope="col" class="px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Value</th>
+                    <th scope="col" class="px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Warranty Expiry</th>
+                    <th scope="col" class="px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Next Service</th>
+                    <th scope="col" class="px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Status</th>
+                    <th scope="col" class="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Actions</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white">
+                <tr th:each="item : ${appliances}" class="group transition hover:bg-slate-50/70">
+                    <td class="px-6 py-4">
+                        <a th:href="@{/appliances/{id}(id=${item.id})}" class="block">
+                            <p class="text-sm font-semibold text-slate-900 group-hover:text-indigo-600 transition"
+                               th:text="${item.itemName}">Item Name</p>
+                            <p class="mt-0.5 text-xs text-slate-500" th:text="${item.brand}">Brand</p>
+                        </a>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700"
+                              th:text="${item.category}">
+                            Category
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-800"
+                        th:text="'$' + ${#numbers.formatDecimal(item.purchasePrice, 1, 'COMMA', 2, 'POINT')}">
+                        $0.00
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <p class="text-sm text-slate-800" th:text="${item.warrantyExpiryDate}">2027-01-01</p>
+                        <p class="mt-0.5 text-xs font-medium"
+                           th:classappend="${item.daysRemaining < 0} ? 'text-rose-600' : (${item.daysRemaining <= 30} ? 'text-amber-600' : 'text-slate-500')"
+                           th:text="${item.daysRemaining < 0} ? (${#numbers.formatInteger(T(java.lang.Math).abs(item.daysRemaining), 1)} + ' days overdue') : (${item.daysRemaining} + ' days left')">
+                            365 days left
+                        </p>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                        <span th:if="${item.nextServiceDate != null}" th:text="${item.nextServiceDate}">2027-06-01</span>
+                        <span th:if="${item.nextServiceDate == null}" class="text-slate-400">Not scheduled</span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span th:if="${item.status.name() == 'ACTIVE'}"
+                              class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                            Active
+                        </span>
+                        <span th:if="${item.status.name() == 'EXPIRING_SOON'}"
+                              class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">
+                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                            Expiring Soon
+                        </span>
+                        <span th:if="${item.status.name() == 'EXPIRED'}"
+                              class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/20">
+                            <span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
+                            Expired
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                        <div class="inline-flex items-center gap-2">
+                            <a th:href="@{/appliances/{id}(id=${item.id})}"
+                               class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 hover:text-indigo-600">
+                                <span>Details</span>
+                                <i data-lucide="chevron-right" class="h-3.5 w-3.5"></i>
+                            </a>
+                            <form th:action="@{/dashboard/appliances/{id}/delete(id=${item.id})}"
+                                  method="post"
+                                  onsubmit="return confirm('Delete this appliance and all its maintenance records?');"
+                                  class="inline">
+                                <button type="submit"
+                                        class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                                        title="Delete appliance">
+                                    <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

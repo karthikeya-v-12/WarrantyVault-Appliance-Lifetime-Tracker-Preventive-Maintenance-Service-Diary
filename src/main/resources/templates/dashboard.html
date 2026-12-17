@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Dashboard')}"></head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+<header th:replace="~{fragments/navbar :: navbar}"></header>
+
+<main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+    <div th:if="${toastMessage != null}"
+         class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 shadow-xs">
+        <div class="flex items-center gap-2.5">
+            <i data-lucide="check-circle-2" class="h-4 w-4 shrink-0 text-emerald-600"></i>
+            <span th:text="${toastMessage}">Action completed.</span>
+        </div>
+        <button type="button" onclick="this.parentElement.remove()" class="text-emerald-700 hover:text-emerald-900">
+            <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+    </div>
+
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                Welcome back, <span th:text="${currentUser.firstName}">Alex</span>
+            </h1>
+            <p class="mt-1 text-sm text-slate-500">
+                Track active warranties, AI-scanned receipts, and upcoming preventive maintenance.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <form th:action="@{/dashboard/run-check}" method="post" class="inline">
+                <button type="submit"
+                        class="inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 hover:text-slate-900">
+                    <i data-lucide="refresh-cw" class="h-4 w-4 text-slate-500"></i>
+                    <span>Run Check Now</span>
+                </button>
+            </form>
+
+            <button type="button"
+                    onclick="toggleAddPanel(true)"
+                    class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-600/20 transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2">
+                <i data-lucide="plus" class="h-4 w-4"></i>
+                <span>+ Add / Scan Receipt</span>
+            </button>
+        </div>
+    </div>
+
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Assets</span>
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                    <i data-lucide="layers" class="h-4 w-4"></i>
+                </div>
+            </div>
+            <p class="mt-3 font-display text-2xl font-bold text-slate-900" th:text="${stats.totalAssets}">0</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Warranties</span>
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                    <i data-lucide="shield-check" class="h-4 w-4"></i>
+                </div>
+            </div>
+            <p class="mt-3 font-display text-2xl font-bold text-emerald-700" th:text="${stats.activeWarranties}">0</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Expiring Soon</span>
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+                    <i data-lucide="clock-alert" class="h-4 w-4"></i>
+                </div>
+            </div>
+            <p class="mt-3 font-display text-2xl font-bold text-amber-700" th:text="${stats.expiringSoon}">0</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Expired</span>
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
+                    <i data-lucide="shield-x" class="h-4 w-4"></i>
+                </div>
+            </div>
+            <p class="mt-3 font-display text-2xl font-bold text-rose-700" th:text="${stats.expired}">0</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Asset Value</span>
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                    <i data-lucide="wallet" class="h-4 w-4"></i>
+                </div>
+            </div>
+            <p class="mt-3 font-display text-2xl font-bold text-slate-900"
+               th:text="'$' + ${#numbers.formatDecimal(stats.totalAssetValue, 1, 'COMMA', 2, 'POINT')}">
+                $0.00
+            </p>
+        </div>
+    </section>
+
+    <section id="add-scan-panel"
+             th:classappend="${openFormPanel} ? '' : 'hidden'"
+             class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                    <i data-lucide="sparkles" class="h-5 w-5"></i>
+                </div>
+                <div>
+                    <h2 class="font-display text-lg font-semibold text-slate-900">AI Receipt Scanner &amp; Asset Entry</h2>
+                    <p class="text-xs text-slate-500">Drop a JPG/PNG receipt or paste invoice text, then review extracted fields before saving.</p>
+                </div>
+            </div>
+            <button type="button"
+                    onclick="toggleAddPanel(false)"
+                    class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                <i data-lucide="x" class="h-5 w-5"></i>
+            </button>
+        </div>
+
+        <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div class="lg:col-span-5">
+                <form hx-post="/dashboard/extract-receipt"
+                      hx-encoding="multipart/form-data"
+                      hx-target="#appliance-form-container"
+                      hx-swap="outerHTML"
+                      hx-indicator="#ai-spinner"
+                      class="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-5">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Receipt Image (JPG / PNG)</label>
+                        <div id="dropzone"
+                             onclick="document.getElementById('receiptFile').click()"
+                             class="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white px-4 py-6 text-center transition hover:border-indigo-400 hover:bg-indigo-50/30">
+                            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                                <i data-lucide="upload-cloud" class="h-5 w-5"></i>
+                            </div>
+                            <p class="mt-2 text-sm font-medium text-slate-700">Drag &amp; drop receipt or click to browse</p>
+                            <p id="selected-file-name" class="mt-1 text-xs text-slate-500">JPG or PNG up to 10MB</p>
+                            <input id="receiptFile"
+                                   name="receiptFile"
+                                   type="file"
+                                   accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                                   class="hidden"
+                                   onchange="updateSelectedFileName(this)"/>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="rawInvoiceText" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            Or Paste Invoice / Email Text
+                        </label>
+                        <textarea id="rawInvoiceText"
+                                  name="rawInvoiceText"
+                                  rows="4"
+                                  placeholder="Example: Best Buy Order #1042 - LG OLED C4 65-inch TV, $1,499.99, Purchased 2026-10-12, 24-month manufacturer warranty..."
+                                  class="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"></textarea>
+                    </div>
+
+                    <button type="submit"
+                            class="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800">
+                        <i data-lucide="wand-2" class="h-4 w-4 text-indigo-400"></i>
+                        <span>Extract with Gemini AI</span>
+                    </button>
+
+                    <div id="ai-spinner" class="htmx-indicator items-center justify-center gap-2 pt-1 text-xs font-medium text-indigo-600">
+                        <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                        </svg>
+                        <span>Analyzing receipt with Gemini...</span>
+                    </div>
+                </form>
+            </div>
+
+            <div class="lg:col-span-7">
+                <div th:replace="~{fragments/appliance-form :: form}"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="space-y-4">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="relative w-full sm:max-w-sm">
+                <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+                <input id="search-input"
+                       type="search"
+                       name="query"
+                       th:value="${query}"
+                       placeholder="Search by item, brand, or category..."
+                       hx-get="/dashboard/appliances-table"
+                       hx-trigger="input changed delay:300ms, search"
+                       hx-target="#appliances-table-container"
+                       hx-swap="outerHTML"
+                       hx-include="#status-filter-input"
+                       hx-indicator="#table-spinner"
+                       class="block w-full rounded-xl border border-slate-200/80 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"/>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <input id="status-filter-input" type="hidden" name="status" th:value="${selectedStatus}"/>
+                <div id="table-spinner" class="htmx-indicator items-center gap-1.5 pr-2 text-xs text-slate-500">
+                    <svg class="h-3.5 w-3.5 animate-spin text-indigo-600" viewBox="0 0 24 24" fill="none">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                    </svg>
+                    <span>Updating...</span>
+                </div>
+
+                <button type="button"
+                        data-status="ALL"
+                        onclick="selectStatusPill('ALL', this)"
+                        hx-get="/dashboard/appliances-table?status=ALL"
+                        hx-target="#appliances-table-container"
+                        hx-swap="outerHTML"
+                        hx-include="#search-input"
+                        hx-indicator="#table-spinner"
+                        th:classappend="${selectedStatus == 'ALL'} ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200/80 hover:bg-slate-50'"
+                        class="status-pill rounded-full border px-3.5 py-1.5 text-xs font-semibold transition">
+                    All
+                </button>
+                <button type="button"
+                        data-status="ACTIVE"
+                        onclick="selectStatusPill('ACTIVE', this)"
+                        hx-get="/dashboard/appliances-table?status=ACTIVE"
+                        hx-target="#appliances-table-container"
+                        hx-swap="outerHTML"
+                        hx-include="#search-input"
+                        hx-indicator="#table-spinner"
+                        th:classappend="${selectedStatus == 'ACTIVE'} ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200/80 hover:bg-slate-50'"
+                        class="status-pill rounded-full border px-3.5 py-1.5 text-xs font-semibold transition">
+                    Active
+                </button>
+                <button type="button"
+                        data-status="EXPIRING_SOON"
+                        onclick="selectStatusPill('EXPIRING_SOON', this)"
+                        hx-get="/dashboard/appliances-table?status=EXPIRING_SOON"
+                        hx-target="#appliances-table-container"
+                        hx-swap="outerHTML"
+                        hx-include="#search-input"
+                        hx-indicator="#table-spinner"
+                        th:classappend="${selectedStatus == 'EXPIRING_SOON'} ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200/80 hover:bg-slate-50'"
+                        class="status-pill rounded-full border px-3.5 py-1.5 text-xs font-semibold transition">
+                    Expiring Soon
+                </button>
+                <button type="button"
+                        data-status="EXPIRED"
+                        onclick="selectStatusPill('EXPIRED', this)"
+                        hx-get="/dashboard/appliances-table?status=EXPIRED"
+                        hx-target="#appliances-table-container"
+                        hx-swap="outerHTML"
+                        hx-include="#search-input"
+                        hx-indicator="#table-spinner"
+                        th:classappend="${selectedStatus == 'EXPIRED'} ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200/80 hover:bg-slate-50'"
+                        class="status-pill rounded-full border px-3.5 py-1.5 text-xs font-semibold transition">
+                    Expired
+                </button>
+            </div>
+        </div>
+
+        <div th:replace="~{fragments/appliances-table :: table}"></div>
+    </section>
+</main>
+
+<script>
+    function toggleAddPanel(show) {
+        const panel = document.getElementById('add-scan-panel');
+        if (!panel) {
+            return;
+        }
+        if (show) {
+            panel.classList.remove('hidden');
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+            panel.classList.add('hidden');
+        }
+    }
+
+    function selectStatusPill(statusValue, clickedBtn) {
+        const hiddenInput = document.getElementById('status-filter-input');
+        if (hiddenInput) {
+            hiddenInput.value = statusValue;
+        }
+        const pills = document.querySelectorAll('.status-pill');
+        pills.forEach(function (pill) {
+            pill.classList.remove('bg-slate-900', 'text-white', 'border-slate-900');
+            pill.classList.add('bg-white', 'text-slate-600', 'border-slate-200/80');
+        });
+        clickedBtn.classList.remove('bg-white', 'text-slate-600', 'border-slate-200/80');
+        clickedBtn.classList.add('bg-slate-900', 'text-white', 'border-slate-900');
+    }
+
+    function updateSelectedFileName(input) {
+        const label = document.getElementById('selected-file-name');
+        if (!label) {
+            return;
+        }
+        if (input.files && input.files.length > 0) {
+            label.textContent = 'Selected: ' + input.files[0].name;
+            label.classList.add('text-indigo-600', 'font-medium');
+        } else {
+            label.textContent = 'JPG or PNG up to 10MB';
+            label.classList.remove('text-indigo-600', 'font-medium');
+        }
+    }
+
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('receiptFile');
+    if (dropzone && fileInput) {
+        ['dragenter', 'dragover'].forEach(function (eventName) {
+            dropzone.addEventListener(eventName, function (event) {
+                event.preventDefault();
+                dropzone.classList.add('border-indigo-500', 'bg-indigo-50/40');
+            });
+        });
+        ['dragleave', 'drop'].forEach(function (eventName) {
+            dropzone.addEventListener(eventName, function (event) {
+                event.preventDefault();
+                dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/40');
+            });
+        });
+        dropzone.addEventListener('drop', function (event) {
+            if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
+                fileInput.files = event.dataTransfer.files;
+                updateSelectedFileName(fileInput);
+            }
+        });
+    }
+</script>
+<th:block th:replace="~{fragments/head :: scripts}"></th:block>
+</body>
+</html>

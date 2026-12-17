@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${appliance.itemName})}"></head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+<header th:replace="~{fragments/navbar :: navbar}"></header>
+
+<main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div th:if="${toastMessage != null}"
+         class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 shadow-xs">
+        <div class="flex items-center gap-2.5">
+            <i data-lucide="check-circle-2" class="h-4 w-4 shrink-0 text-emerald-600"></i>
+            <span th:text="${toastMessage}">Updated successfully.</span>
+        </div>
+        <button type="button" onclick="this.parentElement.remove()" class="text-emerald-700 hover:text-emerald-900">
+            <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+    </div>
+
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <a th:href="@{/dashboard}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-indigo-600 transition">
+                <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i>
+                <span>Back to Dashboard</span>
+            </a>
+            <div class="mt-2 flex flex-wrap items-center gap-3">
+                <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl"
+                    th:text="${appliance.itemName}">Appliance Name</h1>
+                <span th:if="${appliance.status.name() == 'ACTIVE'}"
+                      class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                    Active Warranty
+                </span>
+                <span th:if="${appliance.status.name() == 'EXPIRING_SOON'}"
+                      class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">
+                    <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                    Expiring Soon
+                </span>
+                <span th:if="${appliance.status.name() == 'EXPIRED'}"
+                      class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/20">
+                    <span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
+                    Expired
+                </span>
+            </div>
+            <p class="mt-1 text-sm text-slate-500">
+                <span th:text="${appliance.brand}">Brand</span>
+                &middot;
+                <span th:text="${appliance.category}">Category</span>
+                <span th:if="${appliance.serialNumber != null}">
+                    &middot; Serial: <span class="font-mono text-slate-700" th:text="${appliance.serialNumber}">SN123</span>
+                </span>
+            </p>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <button type="button"
+                    onclick="toggleEditModal(true)"
+                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50">
+                <i data-lucide="pencil" class="h-4 w-4"></i>
+                <span>Edit</span>
+            </button>
+            <form th:action="@{/appliances/{id}/delete(id=${appliance.id})}"
+                  method="post"
+                  onsubmit="return confirm('Permanently delete this appliance and its maintenance records?');"
+                  class="inline">
+                <button type="submit"
+                        class="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-medium text-rose-600 shadow-xs transition hover:bg-rose-50">
+                    <i data-lucide="trash-2" class="h-4 w-4"></i>
+                    <span>Delete</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="space-y-6 lg:col-span-5">
+            <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-5">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-display text-base font-semibold text-slate-900">Warranty Coverage</h2>
+                    <span class="text-xs font-semibold text-slate-500"
+                          th:text="${appliance.warrantyProgressPercent} + '% elapsed'">0% elapsed</span>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div class="h-full rounded-full transition-all"
+                             th:classappend="${appliance.status.name() == 'EXPIRED'} ? 'bg-rose-500' : (${appliance.status.name() == 'EXPIRING_SOON'} ? 'bg-amber-500' : 'bg-indigo-600')"
+                             th:style="'width: ' + ${appliance.warrantyProgressPercent} + '%'"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-slate-500">
+                        <span th:text="'Purchased ' + ${appliance.purchaseDate}">Purchased</span>
+                        <span th:text="'Expires ' + ${appliance.warrantyExpiryDate}">Expires</span>
+                    </div>
+                </div>
+
+                <dl class="grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
+                    <div>
+                        <dt class="text-xs font-medium text-slate-500">Purchase Price</dt>
+                        <dd class="mt-1 text-base font-semibold text-slate-900"
+                            th:text="'$' + ${#numbers.formatDecimal(appliance.purchasePrice, 1, 'COMMA', 2, 'POINT')}">$0.00</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-medium text-slate-500">Warranty Term</dt>
+                        <dd class="mt-1 text-base font-semibold text-slate-900"
+                            th:text="${appliance.warrantyMonths} + ' months'">12 months</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-medium text-slate-500">Coverage Remaining</dt>
+                        <dd class="mt-1 text-base font-semibold"
+                            th:classappend="${appliance.daysRemaining < 0} ? 'text-rose-600' : (${appliance.daysRemaining <= 30} ? 'text-amber-600' : 'text-emerald-700')"
+                            th:text="${appliance.daysRemaining < 0} ? (${#numbers.formatInteger(T(java.lang.Math).abs(appliance.daysRemaining), 1)} + ' days ago') : (${appliance.daysRemaining} + ' days')">
+                            365 days
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-medium text-slate-500">Service Interval</dt>
+                        <dd class="mt-1 text-base font-semibold text-slate-900"
+                            th:text="${appliance.serviceIntervalDays > 0} ? ('Every ' + ${appliance.serviceIntervalDays} + ' days') : 'None'">
+                            Every 180 days
+                        </dd>
+                    </div>
+                    <div class="col-span-2 rounded-xl bg-slate-50 px-4 py-3">
+                        <dt class="text-xs font-medium text-slate-500">Next Preventive Service Date</dt>
+                        <dd class="mt-1 flex items-center gap-2 text-sm font-semibold text-slate-900">
+                            <i data-lucide="calendar-clock" class="h-4 w-4 text-indigo-600"></i>
+                            <span th:if="${appliance.nextServiceDate != null}" th:text="${appliance.nextServiceDate}">2027-06-01</span>
+                            <span th:if="${appliance.nextServiceDate == null}" class="text-slate-400">No recurring schedule configured</span>
+                        </dd>
+                    </div>
+                </dl>
+
+                <div th:if="${appliance.notes != null}" class="border-t border-slate-100 pt-4">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Notes</p>
+                    <p class="mt-1.5 whitespace-pre-line text-sm text-slate-700" th:text="${appliance.notes}">Notes</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y-6 lg:col-span-7">
+            <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+                <div class="flex items-center gap-2.5 border-b border-slate-100 pb-4">
+                    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                        <i data-lucide="wrench" class="h-4 w-4"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display text-base font-semibold text-slate-900">Log Preventive Maintenance</h2>
+                        <p class="text-xs text-slate-500">Recording service automatically recalculates the next scheduled service date.</p>
+                    </div>
+                </div>
+
+                <form th:action="@{/appliances/{id}/maintenance(id=${appliance.id})}"
+                      th:object="${maintenanceRequest}"
+                      method="post"
+                      class="mt-5 space-y-4">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <div>
+                            <label for="serviceDate" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Service Date *</label>
+                            <input id="serviceDate"
+                                   type="date"
+                                   th:field="*{serviceDate}"
+                                   class="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"/>
+                            <p th:if="${#fields.hasErrors('serviceDate')}" th:errors="*{serviceDate}" class="mt-1 text-xs font-medium text-rose-600"></p>
+                        </div>
+
+                        <div>
+                            <label for="cost" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Cost ($) *</label>
+                            <input id="cost"
+                                   type="number"
+                                   step="0.01"
+                                   min="0"
+                                   th:field="*{cost}"
+                                   class="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"/>
+                            <p th:if="${#fields.hasErrors('cost')}" th:errors="*{cost}" class="mt-1 text-xs font-medium text-rose-600"></p>
+                        </div>
+
+                        <div>
+                            <label for="technician" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Technician / Provider *</label>
+                            <input id="technician"
+                                   type="text"
+                                   th:field="*{technician}"
+                                   placeholder="e.g. CoolAir HVAC Services"
+                                   class="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"/>
+                            <p th:if="${#fields.hasErrors('technician')}" th:errors="*{technician}" class="mt-1 text-xs font-medium text-rose-600"></p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="maintNotes" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Work Performed / Notes</label>
+                        <textarea id="maintNotes"
+                                  rows="2"
+                                  th:field="*{notes}"
+                                  placeholder="Replaced HEPA filter, inspected coils, cleaned drain line..."
+                                  class="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"></textarea>
+                        <p th:if="${#fields.hasErrors('notes')}" th:errors="*{notes}" class="mt-1 text-xs font-medium text-rose-600"></p>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit"
+                                class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
+                            <i data-lucide="plus" class="h-4 w-4"></i>
+                            <span>Log Service Record</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+                <h2 class="font-display text-base font-semibold text-slate-900">Maintenance Timeline</h2>
+
+                <div th:if="${#lists.isEmpty(maintenanceHistory)}" class="mt-6 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
+                    <i data-lucide="history" class="mx-auto h-7 w-7 text-slate-400"></i>
+                    <p class="mt-2 text-sm font-medium text-slate-700">No service history yet</p>
+                    <p class="mt-1 text-xs text-slate-500">Log your first inspection, filter change, or repair above.</p>
+                </div>
+
+                <ol th:unless="${#lists.isEmpty(maintenanceHistory)}" class="mt-6 space-y-6 border-l-2 border-slate-200 pl-6">
+                    <li th:each="record : ${maintenanceHistory}" class="relative">
+                        <span class="absolute -left-[31px] top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-indigo-600 ring-4 ring-white"></span>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-sm font-semibold text-slate-900" th:text="${record.technician}">Technician</p>
+                            <div class="flex items-center gap-2">
+                                <span class="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700"
+                                      th:text="'$' + ${#numbers.formatDecimal(record.cost, 1, 'COMMA', 2, 'POINT')}">$0.00</span>
+                                <span class="text-xs font-medium text-slate-500" th:text="${record.serviceDate}">2026-12-01</span>
+                            </div>
+                        </div>
+                        <p th:if="${record.notes != null}" class="mt-1.5 text-sm text-slate-600" th:text="${record.notes}">Details</p>
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div id="edit-modal"
+     th:classappend="${showEditModal} ? '' : 'hidden'"
+     class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <h2 class="font-display text-lg font-semibold text-slate-900">Edit Appliance Details</h2>
+            <button type="button" onclick="toggleEditModal(false)" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                <i data-lucide="x" class="h-5 w-5"></i>
+            </button>
+        </div>
+
+        <form th:action="@{/appliances/{id}/edit(id=${appliance.id})}"
+              th:object="${applianceRequest}"
+              method="post"
+              class="mt-5 space-y-4">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="editItemName" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Item Name *</label>
+                    <input id="editItemName" type="text" th:field="*{itemName}"
+                           class="mt-1.5 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"/>
+                    <p th:if="${#fields.hasErrors('itemName')}" th:errors="*{itemName}" class="mt-1 text-xs font-medium text-rose-600"></p>
+                </div>
+                <div>
+                    <label for="editBrand" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Brand *</label>
+                    <input id="editBrand" type="text" th:field="*{brand}"
+                           class="mt-1.5 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"/>
+                    <p th:if="${#fields.hasErrors('brand')}" th:errors="*{brand}" class="mt-1 text-xs font-medium text-rose-600"></p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                    <label for="editCategory" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Category *</label>
+                    <select id="editCategory" th:field="*{category}"
+                            class="mt-1.5 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20">
+                        <option value="Home Appliance">Home Appliance</option>
+                        <option value="Kitchen">Kitchen</option>
+                        <option value="Laundry">Laundry</option>
+                        <option value="HVAC">HVAC</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Outdoor">Outdoor</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="editSerial" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Serial Number</label>
+                    <input id="editSerial" type="text" th:field="*{serialNumber}"
+                           class="mt-1.5 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"/>
+                </div>
+                <div>
+                    <label for="editPurchaseDate" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Purchase Date *</label>
+                    <input id="editPurchaseDate" type="date" th:field="*{purchaseDate}"
+                           class="mt-1.5 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"/>
+                    <p th:if="${#fields.hasErrors('purchaseDate')}" th:errors="*{purchaseDate}" class="mt-1 text-xs font-medium text-rose-600"></p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                    <label for="editPrice" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Price ($) *</label>
+                    <input id="editPrice" type="number" step="0.01" min="0" th:field="*{purchasePrice}"
+                           class="mt-1.5 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"/>
+                    <p th:if="${#fields.hasErrors('purchasePrice')}" th:errors="*{purchasePrice}" class="mt-1 text-xs font-medium text-rose-600"></p>
+                </div>
+                <div>
+                    <label for="editWarranty" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Warranty (Months) *</label>
+                    <input id="editWarranty" type="number" min="0" max="600" th:field="*{warrantyMonths}"
+                           class="mt-1.5 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"/>
+                    <p th:if="${#fields.hasErrors('warrantyMonths')}" th:errors="*{warrantyMonths}" class="mt-1 text-xs font-medium text-rose-600"></p>
+                </div>
+                <div>
+                    <label for="editInterval" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Service Interval (Days) *</label>
+                    <input id="editInterval" type="number" min="0" max="3650" th:field="*{serviceIntervalDays}"
+                           class="mt-1.5 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"/>
+                    <p th:if="${#fields.hasErrors('serviceIntervalDays')}" th:errors="*{serviceIntervalDays}" class="mt-1 text-xs font-medium text-rose-600"></p>
+                </div>
+            </div>
+
+            <div>
+                <label for="editNotes" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Notes</label>
+                <textarea id="editNotes" rows="2" th:field="*{notes}"
+                          class="mt-1.5 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+                <button type="button" onclick="toggleEditModal(false)"
+                        class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                    Cancel
+                </button>
+                <button type="submit"
+                        class="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function toggleEditModal(show) {
+        const modal = document.getElementById('edit-modal');
+        if (!modal) {
+            return;
+        }
+        if (show) {
+            modal.classList.remove('hidden');
+        } else {
+            modal.classList.add('hidden');
+        }
+    }
+</script>
+<th:block th:replace="~{fragments/head :: scripts}"></th:block>
+</body>
+</html>

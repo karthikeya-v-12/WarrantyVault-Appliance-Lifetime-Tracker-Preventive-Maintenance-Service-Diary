@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Alerts & Reminders')}"></head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+<header th:replace="~{fragments/navbar :: navbar}"></header>
+
+<main class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div th:if="${toastMessage != null}"
+         class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        <div class="flex items-center gap-2.5">
+            <i data-lucide="check-circle-2" class="h-4 w-4 shrink-0 text-emerald-600"></i>
+            <span th:text="${toastMessage}">Updated</span>
+        </div>
+        <button type="button" onclick="this.parentElement.remove()" class="text-emerald-700 hover:text-emerald-900">
+            <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+    </div>
+
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">Alerts &amp; Reminders</h1>
+            <p class="mt-1 text-sm text-slate-500">
+                Warranties expiring within 30 days and preventive maintenance due within 7 days.
+            </p>
+        </div>
+
+        <form th:if="${unreadAlertCount > 0}" th:action="@{/alerts/acknowledge-all}" method="post">
+            <button type="submit"
+                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50">
+                <i data-lucide="check-check" class="h-4 w-4 text-indigo-600"></i>
+                <span>Mark All Read</span>
+            </button>
+        </form>
+    </div>
+
+    <div th:if="${#lists.isEmpty(alerts)}"
+         class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+            <i data-lucide="bell-ring" class="h-6 w-6"></i>
+        </div>
+        <h2 class="mt-4 font-display text-lg font-semibold text-slate-900">All caught up</h2>
+        <p class="mt-1 text-sm text-slate-500">You have no warranty expiration or service reminders right now.</p>
+        <a th:href="@{/dashboard}"
+           class="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+            <span>Return to Dashboard</span>
+        </a>
+    </div>
+
+    <div th:unless="${#lists.isEmpty(alerts)}" class="space-y-3">
+        <div th:each="alert : ${alerts}"
+             th:classappend="${alert.acknowledged} ? 'opacity-70 bg-white/70' : 'bg-white ring-1 ring-indigo-600/10'"
+             class="flex flex-col gap-4 rounded-2xl border border-slate-200/80 p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start gap-4">
+                <div th:if="${alert.alertType.name() == 'WARRANTY_EXPIRING'}"
+                     class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                    <i data-lucide="shield-alert" class="h-5 w-5"></i>
+                </div>
+                <div th:if="${alert.alertType.name() == 'SERVICE_DUE'}"
+                     class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                    <i data-lucide="wrench" class="h-5 w-5"></i>
+                </div>
+
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-sm font-semibold text-slate-900" th:text="${alert.title}">Alert Title</h3>
+                        <span th:if="${!alert.acknowledged}"
+                              class="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                            Unread
+                        </span>
+                    </div>
+                    <p class="mt-1 text-sm text-slate-600" th:text="${alert.message}">Message</p>
+                    <p class="mt-1.5 text-xs font-medium text-slate-400">
+                        Due date: <span class="text-slate-600" th:text="${alert.dueDate}">2027-01-01</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:shrink-0">
+                <a th:href="@{/appliances/{id}(id=${alert.applianceId})}"
+                   class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                    <span>View Asset</span>
+                    <i data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i>
+                </a>
+                <form th:if="${!alert.acknowledged}" th:action="@{/alerts/{id}/acknowledge(id=${alert.id})}" method="post">
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
+                        <i data-lucide="check" class="h-3.5 w-3.5"></i>
+                        <span>Mark Read</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/head :: scripts}"></th:block>
+</body>
+</html>
